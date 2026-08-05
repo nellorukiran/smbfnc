@@ -80,7 +80,18 @@ const CustomerDetails = () => {
       setLoading(false);
     }
   };
+  const formatDisplayDate = (value: string | null | undefined) => {
+    if (!value) return 'N/A';
 
+    const parsedDate = new Date(value);
+    if (Number.isNaN(parsedDate.getTime())) return 'N/A';
+
+    const day = String(parsedDate.getDate()).padStart(2, '0');
+    const month = parsedDate.toLocaleString('en-US', { month: 'short' });
+    const year = parsedDate.getFullYear();
+
+    return `${day}-${month}-${year}`;
+  };
   const formatCurrency = (value: number) => {
     return new Intl.NumberFormat('en-IN', {
       style: 'currency',
@@ -304,9 +315,14 @@ const CustomerDetails = () => {
                 <p className="text-sm text-muted-foreground">No Of EMI's</p>
                 <p className="text-xl font-bold">{formatCurrency(Number(customer.total_dues))}</p>
               </div>
+
+              <div className="p-4 bg-primary/10 rounded-lg">
+                <p className="text-sm text-muted-foreground">Any Penalty?</p>
+                <p className="text-xl font-bold">{formatCurrency(Number(customer.penalty))}</p>
+              </div>
               
               <div className="p-4 bg-primary/10 rounded-lg">
-                <p className="text-sm text-muted-foreground">Outstanding Amount</p>
+                <p className="text-sm text-muted-foreground">Outstanding (+Penality)</p>
                 <p className="text-xl font-bold text-warning">{formatCurrency(Number(customer.total_due_amount))}</p>
               </div>
               <div className="p-4 bg-primary/10 rounded-lg">
@@ -358,7 +374,7 @@ const CustomerDetails = () => {
                     {transactions.map((txn) => (
                       <TableRow key={txn.id}>
                         <TableCell className="font-mono text-sm">{txn.transaction_id}</TableCell>
-                        <TableCell>{txn.paid_date || formatDate(txn.transaction_date)}</TableCell>
+                        <TableCell>{formatDisplayDate(txn.paid_date) || formatDisplayDate(formatDate(txn.transaction_date))}</TableCell>
                         <TableCell className="text-right font-medium text-success">
                           {formatCurrency(Number(txn.paid_due))}
                         </TableCell>

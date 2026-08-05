@@ -18,6 +18,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
 import { toast } from 'sonner';
 
 const Payments = () => {
@@ -133,6 +139,19 @@ const Payments = () => {
     }).format(value);
   };
 
+  const formatDisplayDate = (value: string | null | undefined) => {
+    if (!value) return 'N/A';
+
+    const parsedDate = new Date(value);
+    if (Number.isNaN(parsedDate.getTime())) return 'N/A';
+
+    const day = String(parsedDate.getDate()).padStart(2, '0');
+    const month = parsedDate.toLocaleString('en-US', { month: 'short' });
+    const year = parsedDate.getFullYear();
+
+    return `${day}-${month}-${year}`;
+  };
+
   return (
     <DashboardLayout>
       <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
@@ -176,13 +195,16 @@ const Payments = () => {
 
         {/* Customer Details */}
         {customer && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <Card className="lg:col-span-2">
-              <CardHeader className="pb-3">
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                  <div>
-                    <CardTitle className="font-display text-lg">{customer.customer_name}</CardTitle>
-                    <CardDescription>Customer ID: {customer.customer_id}</CardDescription>
+          <Accordion type="single" collapsible defaultValue="" className="w-full">
+            <AccordionItem value="customer-details" className="border-0 rounded-lg overflow-hidden bg-card">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline rounded-lg bg-card">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full">
+                  <div className="flex items-center gap-2 text-left">
+                    <User className="h-5 w-5 text-primary" />
+                    <div>
+                      <div className="font-display text-lg">{customer.customer_name}</div>
+                      <div className="text-sm text-muted-foreground">Customer ID: {customer.customer_id}</div>
+                    </div>
                   </div>
                   <Badge variant={customer.cust_status === 'ACTIVE' ? 'default' : 'secondary'}
                     className={`w-fit ${customer.cust_status === 'ACTIVE'
@@ -191,59 +213,98 @@ const Payments = () => {
                     {customer.cust_status}
                   </Badge>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                  <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
-                    <p className="text-sm text-muted-foreground">Product</p>
-                    <p className="font-medium text-right sm:text-left">{customer.product_name || 'N/A'}</p>
-                  </div>
-                  <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
-                    <p className="text-sm text-muted-foreground">Sale Price</p>
-                    <p className="font-medium text-right sm:text-left">{formatCurrency(Number(customer.sale_price))}</p>
-                  </div>
-                  <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
-                    <p className="text-sm text-muted-foreground">Total Due</p>
-                    <p className="font-medium text-warning text-right sm:text-left">{formatCurrency(Number(customer.total_due_amount))}</p>
-                  </div>
-                  <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
-                    <p className="text-sm text-muted-foreground">Monthly EMI</p>
-                    <p className="font-medium text-right sm:text-left">{formatCurrency(Number(customer.per_month_due))}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4 pt-0">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
+                  <Card className="lg:col-span-2">
+                    <CardHeader className="pb-3">
+                      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                        <div>
+                          <CardTitle className="font-display text-lg">{customer.customer_name}</CardTitle>
+                          <CardDescription>Customer ID: {customer.customer_id}</CardDescription>
+                        </div>
+                        <Badge variant={customer.cust_status === 'ACTIVE' ? 'default' : 'secondary'}
+                          className={`w-fit ${customer.cust_status === 'ACTIVE'
+                            ? 'bg-success hover:bg-success/80'
+                            : ''}`}>
+                          {customer.cust_status}
+                        </Badge>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
+                          <p className="text-sm text-muted-foreground">Product</p>
+                          <p className="font-medium text-right sm:text-left">{customer.product_name || '0'}</p>
+                        </div>
+                        <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
+                          <p className="text-sm text-muted-foreground">Sale Price</p>
+                          <p className="font-medium text-right sm:text-left">{formatCurrency(Number(customer.sale_price))}</p>
+                        </div>
+                        <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
+                          <p className="text-sm text-muted-foreground">Advance</p>
+                          <p className="font-medium text-right sm:text-left">{formatCurrency(Number(customer.advance))}</p>
+                        </div>
+                        
+                        <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
+                          <p className="text-sm text-muted-foreground">Monthly EMI</p>
+                          <p className="font-medium text-right sm:text-left">{formatCurrency(Number(customer.per_month_due))}</p>
+                        </div>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-3">
+                        <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
+                          <p className="text-sm text-muted-foreground">Penalty</p>
+                          <p className="font-medium text-right sm:text-left">{customer.penalty || 'N/A'}</p>
+                        </div>
+                        <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
+                          <p className="text-sm text-muted-foreground">Total Dues</p>
+                          <p className="font-medium text-right sm:text-left">{formatCurrency(Number(customer.total_dues))}</p>
+                        </div>
+                        <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
+                          <p className="text-sm text-muted-foreground">Total Due</p>
+                          <p className="font-medium text-warning text-right sm:text-left">{formatCurrency(Number(customer.due_amt))}</p>
+                        </div>
+                        <div className="p-3 sm:p-4 bg-muted/50 rounded-lg flex justify-between sm:block items-center">
+                          <p className="text-sm text-muted-foreground">Outstanding</p>
+                          <p className="font-medium text-warning text-right sm:text-left">{formatCurrency(Number(customer.total_due_amount))}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
 
-            {/* Contact Information Card */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-display text-lg flex items-center gap-2">
-                  <User className="h-5 w-5 text-primary" />
-                  Contact Information
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <p className="text-sm text-muted-foreground">Phone Number</p>
-                    <p className="font-medium">{customer.phone_number || 'N/A'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Address</p>
-                    <p className="font-medium">{customer.address || 'N/A'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Shop Name</p>
-                    <p className="font-medium">{customer.shop_name || 'N/A'}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm text-muted-foreground">Purchase Date</p>
-                    <p className="font-medium">{customer.purchase_date ? new Date(customer.purchase_date).toLocaleDateString() : 'N/A'}</p>
-                  </div>
+                  {/* Contact Information Card */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="font-display text-lg flex items-center gap-2">
+                        <User className="h-5 w-5 text-primary" />
+                        Contact Information
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Phone Number</p>
+                          <p className="font-medium">{customer.phone_number || 'N/A'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Address</p>
+                          <p className="font-medium">{customer.address || 'N/A'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Shop Name</p>
+                          <p className="font-medium">{customer.shop_name || 'N/A'}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Purchase Date</p>
+                          <p className="font-medium">{customer.purchase_date ? new Date(customer.purchase_date).toLocaleDateString() : 'N/A'}</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         )}
 
 
@@ -372,80 +433,86 @@ const Payments = () => {
 
         {/* Transaction History */}
         {customer && transaction && transactionHistory.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="font-display text-lg flex items-center gap-2">
-                <Calendar className="h-5 w-5 text-primary" />
-                Transaction History
-              </CardTitle>
-              <CardDescription>
-                Complete payment history for {customer.customer_name}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {/* Summary Statistics */}
-              <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div className="p-4 bg-muted/50 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Total Payments</p>
-                  <p className="text-2xl font-bold text-success">
-                    {transactionHistory.length}
-                  </p>
+          <Accordion type="single" collapsible defaultValue="" className="w-full">
+            <AccordionItem value="transaction-history" className="border-0 rounded-lg overflow-hidden bg-card">
+              <AccordionTrigger className="px-4 py-3 hover:no-underline rounded-lg bg-card">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 w-full">
+                  <div className="flex items-center gap-2 text-left">
+                    <Calendar className="h-5 w-5 text-primary" />
+                    <div>
+                      <div className="font-display text-lg">Transaction History</div>
+                      <div className="text-sm text-muted-foreground">Complete payment history for {customer.customer_name}</div>
+                    </div>
+                  </div>
                 </div>
-                <div className="p-4 bg-muted/50 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Total Paid</p>
-                  <p className="text-2xl font-bold text-success">
-                    {formatCurrency(
-                      transactionHistory.reduce((sum, h) => sum + Number(h.paid_due), 0)
-                    )}
-                  </p>
-                </div>
-                <div className="p-4 bg-muted/50 rounded-lg">
-                  <p className="text-sm text-muted-foreground">Current Balance</p>
-                  <p className="text-2xl font-bold text-warning">
-                    {formatCurrency(Number(transaction?.totalDueAmount || 0))}
-                  </p>
-                </div>
-              </div>
-              <div className="mt-6 rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Transaction ID</TableHead>
-                      <TableHead>Payment Date</TableHead>
-                      <TableHead>Amount Paid</TableHead>
-                      <TableHead>Balance Due</TableHead>
-                      <TableHead>Created By</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {transactionHistory.map((history) => (
-                      <TableRow key={history.id}>
-                        <TableCell className="font-medium">
-                          {history.transaction_id}
-                        </TableCell>
-                        <TableCell>
-                          {history.paid_date ? new Date(history.paid_date).toLocaleDateString() : 'N/A'}
-                        </TableCell>
-                        <TableCell className="text-success font-medium">
-                          {formatCurrency(Number(history.paid_due))}
-                        </TableCell>
-                        <TableCell className={Number(history.balance_due) > 0 ? "text-warning" : "text-success"}>
-                          {formatCurrency(Number(history.balance_due))}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2">
-                            <User className="h-4 w-4 text-muted-foreground" />
-                            {history.created_by || 'SYSTEM'}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              
-            </CardContent>
-          </Card>
+              </AccordionTrigger>
+              <AccordionContent className="px-4 pb-4 pt-0">
+                <Card className="border-0 shadow-none">
+                  <CardContent>
+                    <div className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      <div className="p-4 bg-muted/50 rounded-lg">
+                        <p className="text-sm text-muted-foreground">Total Payments</p>
+                        <p className="text-2xl font-bold text-success">
+                          {transactionHistory.length}
+                        </p>
+                      </div>
+                      <div className="p-4 bg-muted/50 rounded-lg">
+                        <p className="text-sm text-muted-foreground">Total Paid</p>
+                        <p className="text-2xl font-bold text-success">
+                          {formatCurrency(
+                            transactionHistory.reduce((sum, h) => sum + Number(h.paid_due), 0)
+                          )}
+                        </p>
+                      </div>
+                      <div className="p-4 bg-muted/50 rounded-lg">
+                        <p className="text-sm text-muted-foreground">Current Balance</p>
+                        <p className="text-2xl font-bold text-warning">
+                          {formatCurrency(Number(transaction?.totalDueAmount || 0))}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="mt-6 rounded-md border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Transaction ID</TableHead>
+                            <TableHead>Payment Date</TableHead>
+                            <TableHead>Amount Paid</TableHead>
+                            <TableHead>Balance Due</TableHead>
+                            <TableHead>Created By</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {transactionHistory.map((history) => (
+                            <TableRow key={history.id}>
+                              <TableCell className="font-medium">
+                                {history.transaction_id}
+                              </TableCell>
+                              <TableCell>
+                                {formatDisplayDate(history.paid_date)}
+                              </TableCell>
+                              <TableCell className="text-success font-medium">
+                                {formatCurrency(Number(history.paid_due))}
+                              </TableCell>
+                              <TableCell className={Number(history.balance_due) > 0 ? "text-warning" : "text-success"}>
+                                {formatCurrency(Number(history.balance_due))}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <User className="h-4 w-4 text-muted-foreground" />
+                                  {history.created_by || 'SYSTEM'}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  </CardContent>
+                </Card>
+              </AccordionContent>
+            </AccordionItem>
+          </Accordion>
         )}
 
         {/* No Transaction History */}

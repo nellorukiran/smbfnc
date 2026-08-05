@@ -48,7 +48,7 @@ router.post('/', adminOnly, logCrudOperation('create', 'payment'), async (req, r
         let totalDuesCount = parseInt(transaction.total_dues) || 0;
         let currentStatus = transaction.cust_status;
         console.log("totalDueAmount-1: "+totalDueAmount);
-         console.log("nextDueAmount-2: "+nextDueAmount);
+        console.log("nextDueAmount-2: "+nextDueAmount);
         // Validation: Prevent negative balances
         if (totalDueAmount < 0) {
             throw new Error('Invalid state: Total due amount cannot be negative');
@@ -94,8 +94,11 @@ router.post('/', adminOnly, logCrudOperation('create', 'payment'), async (req, r
              console.log("totalDueAmount-5: "+totalDueAmount);
             // Pay existing penalty first
             if (remainingPaidAmount >= currentPenalty) {
-                remainingPaidAmount -= currentPenalty;
+                console.log("remainingPaidAmount-8: "+remainingPaidAmount);
+                //remainingPaidAmount -= currentPenalty;
+                // console.log("remainingPaidAmount-9: "+remainingPaidAmount);
                 penaltyPaid = currentPenalty;
+                 console.log("penaltyPaid-10: "+penaltyPaid);
                 currentPenalty = 0; // Penalty cleared
             } else {
                  console.log("totalDueAmount-6: "+totalDueAmount);
@@ -108,10 +111,8 @@ router.post('/', adminOnly, logCrudOperation('create', 'payment'), async (req, r
 
         // 2. Apply remaining amount to reduce total_due_amt
         if (remainingPaidAmount > 0) {
-             console.log("remainingPaidAmount-7: "+remainingPaidAmount);
-        
+            console.log("remainingPaidAmount-7: "+remainingPaidAmount);
             totalDueAmount = Math.max(0, totalDueAmount - remainingPaidAmount);
-
         }
 
         // 3. Due Count Handling: Each successful payment reduces total_due by 1

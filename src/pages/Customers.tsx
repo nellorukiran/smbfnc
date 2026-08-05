@@ -364,29 +364,7 @@ const Customers = () => {
                                     </Link>
                                   </DropdownMenuItem>
                                 )}
-                                {isAdmin && (
-                                  <DropdownMenuItem
-                                    onClick={() => handleOpenPaymentModal(customer)}
-                                  // asChild // remove asChild since we are using onClick now
-                                  >
-                                    {/* <Link to={`/payments?customerId=${customer.customer_id}`}> */}
-                                    <CreditCard className="mr-2 h-4 w-4" />
-                                    Record Payment
-                                    {/* </Link> */}
-                                  </DropdownMenuItem>
-                                )}
-                                {isAdmin && (
-                                  <DropdownMenuItem
-                                    className="text-destructive"
-                                    onClick={() => {
-                                      setCustomerToDelete(customer);
-                                      setDeleteDialogOpen(true);
-                                    }}
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Close
-                                  </DropdownMenuItem>
-                                )}
+                               
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
