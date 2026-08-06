@@ -47,10 +47,11 @@ const navigation: NavigationItem[] = [
     { name: 'Shops', href: '/shops', icon: Store },
     {
         name: 'Reports', href: '/reports', icon: BarChart3, children: [
+            { name: 'Customer Id', href: '/reports/customers' },
+            { name: 'Address', href: '/reports/address' },
             { name: 'Collections', href: '/reports/collections' },
             { name: 'Product Sales', href: '/reports/products' },
-             { name: 'Customer Id wise', href: '/reports/customers' },
-            { name: 'Address wise', href: '/reports/address' },
+             
         ]
     },
 ];

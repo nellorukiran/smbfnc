@@ -33,6 +33,25 @@ function createSummaryRow(rows, totalDueAmount) {
     return summaryRow;
 }
 
+// Helper to round specific numeric fields in CSV exports
+function formatCsvRows(rows) {
+    const fieldsToRound = ['TOT DUE', 'DUE AMT', 'NEXT DUE'];
+
+    return rows.map(row => {
+        const formattedRow = { ...row };
+        Object.keys(formattedRow).forEach(key => {
+            if (fieldsToRound.includes(key)) {
+                const value = formattedRow[key];
+                const numericValue = Number(value);
+                if (!Number.isNaN(numericValue)) {
+                    formattedRow[key] = Math.round(numericValue);
+                }
+            }
+        });
+        return formattedRow;
+    });
+}
+
 // GET /api/reports/generate?type=address|customerId
 // GET /api/reports/generate?type=...&page=1&limit=10&search=...
 router.get('/generate', async (req, res) => {
@@ -96,7 +115,7 @@ router.get('/generate', async (req, res) => {
 
             if (status && status !== 'ALL') {
                 if (status === 'ACTIVE') {
-                    conditions.push("cust_status IN ('ACTIVE', 'A', 'U')");
+                    conditions.push("cust_status IN ('I', 'U')");
                 } else if (status === 'CLOSED') {
                     conditions.push("cust_status IN ('CLOSED', 'D')");
                 }
@@ -138,7 +157,7 @@ router.get('/generate', async (req, res) => {
                 countQuery = `SELECT COUNT(*) as total FROM smb_customer_details ${whereClause}`;
             }
 
-            filename = 'customerId_wise_report';
+            filename = 'customerId_report';
 
         }else if (type === 'address') {
             const { status } = req.query;
@@ -146,7 +165,7 @@ router.get('/generate', async (req, res) => {
 
             if (status && status !== 'ALL') {
                 if (status === 'ACTIVE') {
-                    conditions.push("cust_status IN ('ACTIVE', 'A', 'U')");
+                    conditions.push("cust_status IN ('I', 'U')");
                 } else if (status === 'CLOSED') {
                     conditions.push("cust_status IN ('CLOSED', 'D')");
                 }
@@ -358,8 +377,9 @@ router.get('/generate', async (req, res) => {
         }
         
         // Generate CSV with title row
+        const csvRows = formatCsvRows(rows);
         const json2csvParser = new Parser();
-        const csv = json2csvParser.parse(rows);
+        const csv = json2csvParser.parse(csvRows);
         
         // Create summary row with total sum
         const summaryRow = createSummaryRow(rows, totalDueAmount);
