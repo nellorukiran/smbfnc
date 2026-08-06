@@ -348,11 +348,11 @@ const NewCustomer = () => {
                   </SelectTrigger>
                   <SelectContent>
                     {[
-                      "1st–5th",
-                      "5th–10th",
-                      "10th–15th",
-                      "15th–20th",
-                      "20th–25th"
+                      "1st-5th",
+                      "5th-10th",
+                      "10th-15th",
+                      "15th-20th",
+                      "20th-25th"
                     ].map(day => (
                       <SelectItem key={day} value={day.toString()}>{day}</SelectItem>
                     ))}
