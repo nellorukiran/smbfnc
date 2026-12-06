@@ -5,7 +5,7 @@ const { adminOnly, logCrudOperation } = require('../middleware/adminAuth');
 
 // POST /api/payments - Record payment (Admin only)
 router.post('/', adminOnly, logCrudOperation('create', 'payment'), async (req, res) => {
-    let { customerId, amount, paymentDate, createdBy, penalty } = req.body;
+    let { customerId, amount, paymentDate, createdBy, penalty, lastDue } = req.body;
     createdBy = createdBy?.toUpperCase();
     let paidAmount = parseFloat(amount);
     //let newPenalty = parseFloat(penalty) || 0;
@@ -142,27 +142,36 @@ router.post('/', adminOnly, logCrudOperation('create', 'payment'), async (req, r
 
         // 5. Transaction History: Insert record for every successful payment
         const transactionId = `PAY${customerId}${Date.now()}${Math.floor(Math.random() * 1000)}`;
+        const historyBalance = lastDue ? 0 : totalDueAmount;
         await connection.query(
             `INSERT INTO smb_transactions_history 
             (transaction_id, customer_id, paid_due, paid_date, balance_due, created_by, created_date, transaction_date) 
             VALUES (?, ?, ?, ?, ?, ?, NOW(), ?)`,
-            [transactionId, customerId, paidAmount, paymentDate, totalDueAmount, createdBy, paymentDate]
+            [transactionId, customerId, paidAmount, paymentDate, historyBalance, createdBy, paymentDate]
         );
 
-        // 6. Update smb_customer_transactions
-        await connection.query(
-            `UPDATE smb_customer_transactions 
-            SET total_due_amt = ?, next_due_amt = ?, penalty = ?, per_month_due = ?, total_dues = ?, cust_status = ?, updated_by = ?, last_updated_date = NOW()
-            WHERE customer_id = ?`,
-            [totalDueAmount, nextDueAmount, currentPenalty, perMonthDue, totalDuesCount, newStatus, createdBy, customerId]
-        );
+        // Close the account by removing its outstanding due record.
+        if (lastDue) {
+            await connection.query(
+                'DELETE FROM smb_customer_transactions WHERE customer_id = ?',
+                [customerId]
+            );
+        } else {
+            await connection.query(
+                `UPDATE smb_customer_transactions
+                SET total_due_amt = ?, next_due_amt = ?, penalty = ?, per_month_due = ?, total_dues = ?, cust_status = ?, updated_by = ?, last_updated_date = NOW()
+                WHERE customer_id = ?`,
+                [totalDueAmount, nextDueAmount, currentPenalty, perMonthDue, totalDuesCount, newStatus, createdBy, customerId]
+            );
+        }
 
-        // 7. Update smb_customer_details
+        // Update smb_customer_details
+        const customerStatus = lastDue ? 'D' : newStatus;
         await connection.query(
             `UPDATE smb_customer_details 
             SET cust_status = ?, updated_by = ?, last_updated_date = NOW()
             WHERE customer_id = ?`,
-            [newStatus, createdBy, customerId]
+            [customerStatus, createdBy, customerId]
         );
 
         await connection.commit();
@@ -176,7 +185,7 @@ router.post('/', adminOnly, logCrudOperation('create', 'payment'), async (req, r
                 penaltyRemaining: currentPenalty,
                 remainingBalance: totalDueAmount,
                 totalDuesRemaining: totalDuesCount,
-                status: newStatus,
+                status: customerStatus,
                 transactionId
             }
         });

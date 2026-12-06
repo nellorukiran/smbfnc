@@ -75,22 +75,26 @@ export default function CollectionsChart() {
                 <div className="space-y-1">
                     <CardTitle className="font-display text-lg">Collections Overview</CardTitle>
                     <p className="text-sm text-muted-foreground">
-                        {view.charAt(0).toUpperCase() + view.slice(1)} collections for {selectedYear}
+                        {view === 'yearly'
+                            ? 'Yearly collections by year'
+                            : `${view.charAt(0).toUpperCase() + view.slice(1)} collections for ${selectedYear}`}
                     </p>
                 </div>
                 <div className="flex flex-col space-y-2 sm:flex-row sm:items-center sm:space-x-4 sm:space-y-0">
-                    <Select value={selectedYear} onValueChange={setSelectedYear}>
-                        <SelectTrigger className="w-[120px]">
-                            <SelectValue placeholder="Select Year" />
-                        </SelectTrigger>
-                        <SelectContent>
-                            {years.map((year) => (
-                                <SelectItem key={year} value={year.toString()}>
-                                    {year}
-                                </SelectItem>
-                            ))}
-                        </SelectContent>
-                    </Select>
+                    {view !== 'yearly' && (
+                        <Select value={selectedYear} onValueChange={setSelectedYear}>
+                            <SelectTrigger className="w-[120px]">
+                                <SelectValue placeholder="Select Year" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {years.map((year) => (
+                                    <SelectItem key={year} value={year.toString()}>
+                                        {year}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    )}
                     <div className="flex space-x-2">
                         <Button
                             variant={view === 'monthly' ? "default" : "outline"}

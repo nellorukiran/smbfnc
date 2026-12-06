@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import CustomerRegistrationChart from "@/components/dashboard/CustomerRegistrationChart";
 import CollectionsChart from "@/components/dashboard/CollectionsChart";
+import ProfitChart from "@/components/dashboard/ProfitChart";
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/services/api';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -136,6 +137,11 @@ const Dashboard = () => {
         {/* Collections Chart */}
         <div className="grid gap-6 lg:grid-cols-7">
           <CollectionsChart />
+        </div>
+
+        {/* Profit */}
+        <div className="grid gap-6 lg:grid-cols-7">
+          <ProfitChart />
         </div>
 
         {/* Customer Registration */}

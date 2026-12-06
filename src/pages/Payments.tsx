@@ -5,6 +5,7 @@ import api from '@/services/api';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Customer, CustomerTransaction, TransactionHistory } from '@/types/database';
@@ -24,6 +25,16 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 
 const Payments = () => {
@@ -37,6 +48,9 @@ const Payments = () => {
   const [submitting, setSubmitting] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState('');
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split('T')[0]);
+  const [lastDue, setLastDue] = useState(false);
+  const [confirmationOpen, setConfirmationOpen] = useState(false);
+  const [pendingPaymentAmount, setPendingPaymentAmount] = useState(0);
   //const [penalty, setPenalty] = useState('');
   //const [totalDues, setTotalDues] = useState('');
   const [totalDueAmount, setTotalDueAmount] = useState('');
@@ -56,6 +70,7 @@ const Payments = () => {
     setLoading(true);
     setCustomer(null);
     setTransaction(null);
+    setLastDue(false);
     //setPenalty(''); // Reset penalty
 
     try {
@@ -90,20 +105,7 @@ const Payments = () => {
     }
   };
 
-  const handlePayment = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!customer) {
-      toast.error('Please search for a customer first');
-      return;
-    }
-
-    const amount = parseFloat(paymentAmount);
-    if (isNaN(amount) || amount <= 0) {
-      toast.error('Please enter a valid payment amount');
-      return;
-    }
-
+  const submitPayment = async (amount: number) => {
     setSubmitting(true);
 
     try {
@@ -111,6 +113,7 @@ const Payments = () => {
         customerId: customer.customer_id,
         amount: amount,
         paymentDate: paymentDate,
+        lastDue,
         //totalDues: totalDues,
         createdBy: user?.user_name || 'ADMIN',
         //penalty: penalty ? parseFloat(penalty) : 0
@@ -128,6 +131,29 @@ const Payments = () => {
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const handlePayment = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!customer) {
+      toast.error('Please search for a customer first');
+      return;
+    }
+
+    const amount = parseFloat(paymentAmount);
+    if (isNaN(amount) || amount <= 0) {
+      toast.error('Please enter a valid payment amount');
+      return;
+    }
+
+    if (lastDue) {
+      setPendingPaymentAmount(amount);
+      setConfirmationOpen(true);
+      return;
+    }
+
+    await submitPayment(amount);
   };
 
   const formatCurrency = (value: number) => {
@@ -154,6 +180,28 @@ const Payments = () => {
 
   return (
     <DashboardLayout>
+      <AlertDialog open={confirmationOpen} onOpenChange={setConfirmationOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Close customer account?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This payment will close the customer account. A record will be added to Transaction History, the due record will be removed, and customer status will be updated as Closed 'D'. Do you want to proceed?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={submitting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={submitting}
+              onClick={() => {
+                setConfirmationOpen(false);
+                void submitPayment(pendingPaymentAmount);
+              }}
+            >
+              {submitting ? 'Processing...' : 'Proceed'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <div className="max-w-4xl mx-auto space-y-6 animate-fade-in">
         {/* Header */}
         <div>
@@ -336,12 +384,16 @@ const Payments = () => {
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="paymentDate">Payment Date</Label>
+                    <div className="flex items-center justify-between gap-3">
+                      <Label htmlFor="paymentDate">Payment Date</Label>
+                      
+                    </div>
                     <Input
                       id="paymentDate"
                       type="date"
                       value={paymentDate}
                       onChange={(e) => setPaymentDate(e.target.value)}
+                      className="w-full"
                       required
                     />
                   </div>
@@ -398,6 +450,15 @@ const Payments = () => {
                   >
                     Full Amount: ₹{Math.round(Number(transaction.totalDueAmount)).toLocaleString()}
                   </Button>
+                  <div className="flex shrink-0 items-center gap-2">
+                        <Checkbox
+                          id="lastDue"
+                          className="h-5 w-5"
+                          checked={lastDue}
+                          onCheckedChange={(checked) => setLastDue(checked === true)}
+                        />
+                        <Label htmlFor="lastDue" className="text-base">Last Due</Label>
+                      </div>
                 </div>
 
                 <Button type="submit" className="w-full gradient-primary" disabled={submitting}>
@@ -419,7 +480,7 @@ const Payments = () => {
         )}
 
         {/* Closed Status Message */}
-        {customer && customer.cust_status === 'CLOSED' && (
+        {customer && (customer.cust_status === 'CLOSED' || customer.cust_status === 'D') && (
           <Card className="bg-success/5 border-success/20">
             <CardContent className="py-8 text-center">
               <CheckCircle className="h-12 w-12 text-success mx-auto mb-4" />

@@ -195,14 +195,14 @@ router.get('/stats/collections', async (req, res) => {
             yearly: `
                 SELECT DATE_FORMAT(transaction_date, '%Y') as period, SUM(paid_due) as total 
                 FROM smb_transactions_history 
-                WHERE YEAR(transaction_date) = ? 
                 GROUP BY DATE_FORMAT(transaction_date, '%Y')
+                ORDER BY period
             `
         };
 
         const [monthly] = await db.query(queries.monthly, [year]);
         const [quarterly] = await db.query(queries.quarterly, [year]);
-        const [yearly] = await db.query(queries.yearly, [year]);
+        const [yearly] = await db.query(queries.yearly);
 
         res.json({
             monthly,
@@ -211,6 +211,67 @@ router.get('/stats/collections', async (req, res) => {
         });
     } catch (err) {
         console.error("Error fetching collection stats:", err);
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
+router.get('/stats/profit-years', async (req, res) => {
+    try {
+        const [rows] = await db.query(`
+            SELECT DISTINCT YEAR(purchase_date) as year
+            FROM smb_customer_details
+            WHERE purchase_date IS NOT NULL
+            ORDER BY year DESC
+        `);
+        const years = rows.map(row => row.year);
+        if (!years.includes(new Date().getFullYear())) {
+            years.unshift(new Date().getFullYear());
+        }
+        res.json(years);
+    } catch (err) {
+        console.error("Error fetching profit years:", err);
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
+router.get('/stats/profits', async (req, res) => {
+    try {
+        const year = req.query.year || new Date().getFullYear();
+
+        const queries = {
+            monthly: `
+                SELECT DATE_FORMAT(purchase_date, '%Y-%m') as period, SUM(tot_profit) as total
+                FROM smb_customer_details
+                WHERE YEAR(purchase_date) = ?
+                GROUP BY DATE_FORMAT(purchase_date, '%Y-%m')
+                ORDER BY period
+            `,
+            quarterly: `
+                SELECT CONCAT(YEAR(purchase_date), '-Q', QUARTER(purchase_date)) as period, SUM(tot_profit) as total
+                FROM smb_customer_details
+                WHERE YEAR(purchase_date) = ?
+                GROUP BY YEAR(purchase_date), QUARTER(purchase_date)
+                ORDER BY period
+            `,
+            yearly: `
+                SELECT DATE_FORMAT(purchase_date, '%Y') as period, SUM(tot_profit) as total
+                FROM smb_customer_details
+                GROUP BY YEAR(purchase_date)
+                ORDER BY period
+            `
+        };
+
+        const [monthly] = await db.query(queries.monthly, [year]);
+        const [quarterly] = await db.query(queries.quarterly, [year]);
+        const [yearly] = await db.query(queries.yearly);
+
+        res.json({
+            monthly,
+            quarterly,
+            yearly
+        });
+    } catch (err) {
+        console.error("Error fetching profit stats:", err);
         res.status(500).json({ message: 'Server error' });
     }
 });
